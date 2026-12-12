@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<title>Sudoku Arena</title>
+<title>SRM Sudoku Arena</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Mono:wght@500&family=DM+Sans:wght@400;500;700&display=swap">
 <style>
 /* Layout: graph-paper game shell. Header, one active view, board left and tools right on wide screens. */
@@ -211,7 +211,7 @@ input[type=text],select{width:100%;padding:10px 12px;border-radius:10px;border:1
 <div id="bgfx" aria-hidden="true"><i></i><i></i><i></i><canvas id="bgc"></canvas></div>
 <div class="wrap">
 <header class="top">
-  <button class="brand" data-go="home" aria-label="Home"><span class="logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Sudoku Arena</button>
+  <button class="brand" data-go="home" aria-label="Home"><span class="logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>SRM Sudoku Arena</button>
   <div class="top-r">
     <button class="ibtn" id="sndBtn" aria-label="Sound"></button>
     <button class="chip" id="meChip" data-go="settings" aria-label="Profile"><b id="meName">Player</b><small id="meId"></small></button>
@@ -675,56 +675,50 @@ R.settings=()=>{const s=S.set;const chk=(k,l)=>`<label class="chk"><span>${l}</s
  ${chk('vibe','Vibrate on mistakes')}${chk('clean','Auto-remove pencil notes')}${chk('same','Highlight matching numbers')}</div>
  <div class="panel stack"><h3>Reset</h3><p class="mut">Clears stats, awards and streaks on this device.</p><button class="btn danger" data-act="reset" style="justify-self:start">Reset progress</button></div></div>`};
 function applyTheme(){document.documentElement.style.setProperty('--hue',S.set.hue);$('.top-r').hidden=!S.auth;$('#sndBtn').innerHTML=ic(S.set.sound?'snd':'mute');$('#meName').textContent=S.player.name;$('#meId').textContent=S.player.id}
-/* ---------- sign-in: SRM email link through Firebase ---------- */
+/* ---------- sign-in: SRM email and password through Firebase ---------- */
 const SRM=/^[a-z0-9][a-z0-9._+-]{1,40}@srmist\.edu\.in$/i;
 S.auth=null;
-let LS='boot',LEMAIL='',LAT=0,otpTick=0,LJUST=false,LLINK=false;
+let LS='boot',LEMAIL='',LAT=0,otpTick=0,LJUST=false,ABUSY=false;
 const LOGO='<span class="logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
 function stagger(){$$('.view:not([hidden]) :is(.tiles,.list,.badges,.cols)').forEach(g=>[...g.children].forEach((c,i)=>{c.classList.add('stg');c.style.setProperty('--k',Math.min(i,16))}))}
-R.login=()=>{clearInterval(otpTick);const v=$('#v-login'),head=`<div class="brand" style="justify-content:center;font-size:24px">${LOGO}Sudoku Arena</div>`;
- const wrap=b=>`<div class="login">${b}</div>`;let h='';
+R.login=()=>{const v=$('#v-login'),head=`<div class="brand" style="justify-content:center;font-size:24px">${LOGO}SRM Sudoku Arena</div>`;
+ let h;
  if(LS==='boot')h=`<div class="lcard panel" style="text-align:center">${head}<div class="spin"></div><p class="sub">Checking your sign-in…</p></div>`;
  else if(LS==='offline')h=`<div class="lcard panel">${head}<div><h2 style="font-size:26px">Cannot reach sign-in</h2><p class="sub">Check your internet connection and try again.</p></div><button class="btn" data-act="reload">Try again</button></div>`;
- else if(LS==='confirm')h=`<form class="lcard panel" id="cfForm" novalidate>${head}<div><h2 style="font-size:26px">Confirm your email</h2><p class="sub">You opened the link on a different device or browser. Type the SRM email the link was sent to.</p></div>
-  <div class="fld"><label for="cfIn">SRM email</label><input type="email" id="cfIn" autocomplete="email" inputmode="email" placeholder="netid@srmist.edu.in"></div><div class="err" id="cfErr" aria-live="polite"></div><button class="btn" type="submit">Finish signing in</button></form>`;
- else if(LS==='sent'){h=`<div class="lcard panel">${head}<div><h2 style="font-size:26px">Check your inbox</h2><p class="sub">We sent a sign-in link to <b style="overflow-wrap:anywhere">${esc(LEMAIL)}</b>. Open it on this device to sign in.</p></div>
-  <div class="note">Can't see it? Look in spam or junk, and wait a minute. The link works once.</div><div class="err" id="snErr" aria-live="polite"></div>
-  <div class="row" style="justify-content:space-between"><button type="button" class="btn ghost" id="resendBtn" data-act="resend">Resend link</button><button type="button" class="btn ghost" data-act="changeEmail">Change email</button></div></div>`;
-  v.innerHTML=wrap(h);const upd=()=>{const b=$('#resendBtn');if(!b||LS!=='sent'){clearInterval(otpTick);return}const w=Math.ceil((LAT+30000-Date.now())/1000);b.disabled=w>0;b.textContent=w>0?`Resend in ${w}s`:'Resend link'};upd();otpTick=setInterval(upd,500);return}
- else h=`<form class="lcard panel" id="emForm" novalidate>${head}<div><h2 style="font-size:28px">Sign in</h2><p class="sub">Use your SRM email. We send a one-tap sign-in link, no password needed.</p></div>
-  <div class="fld"><label for="emIn">SRM email</label><input type="email" id="emIn" autocomplete="email" inputmode="email" placeholder="netid@srmist.edu.in"></div>
-  <div class="err" id="emErr" aria-live="polite"></div><button class="btn" type="submit">Email me a sign-in link</button><p class="mut">Only addresses ending in <b>@srmist.edu.in</b> are accepted.</p></form>`;
- v.innerHTML=wrap(h);setTimeout(()=>{const i=$('#emIn')||$('#cfIn');i&&i.focus()},80)};
+ else if(LS==='verify')h=`<div class="lcard panel">${head}<div><h2 style="font-size:26px">Verify your email</h2><p class="sub">We sent a link to <b style="overflow-wrap:anywhere">${esc(LEMAIL)}</b>. Click it, then come back and sign in.</p></div>
+  <div class="note">Check spam or junk too. Signing in before you verify sends the email again.</div><button type="button" class="btn" data-act="changeEmail">Back to sign in</button></div>`;
+ else h=`<form class="lcard panel" id="emForm" novalidate>${head}<div><h2 style="font-size:28px">Sign in</h2><p class="sub">New here? Type your SRM email, choose a password, then press Create account.</p></div>
+  <div class="fld"><label for="emIn">SRM email</label><input type="email" id="emIn" autocomplete="email" inputmode="email" placeholder="netid@srmist.edu.in" value="${esc(LEMAIL)}"></div>
+  <div class="fld"><label for="pwIn">Password (6 or more characters)</label><input type="password" id="pwIn" autocomplete="current-password" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #8886;background:transparent;color:inherit"></div>
+  <div class="err" id="emErr" aria-live="polite"></div><button class="btn" type="submit">Sign in</button><button type="button" class="btn ghost" data-act="signup">Create account</button><button type="button" class="btn ghost" data-act="forgot">Forgot password</button><p class="mut">Only addresses ending in <b>@srmist.edu.in</b> are accepted.</p></form>`;
+ v.innerHTML=`<div class="login">${h}</div>`;setTimeout(()=>{const i=$('#emIn');i&&!i.value&&i.focus()},80)};
 function loginErr(id,m){const e=$('#'+id);if(!e)return;e.textContent=m;const c=e.closest('.lcard');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');sfx('otpBad')}
-const AUTHERR={'auth/invalid-email':'That email address looks wrong.','auth/quota-exceeded':'Too many sign-in emails today. Try again later.','auth/unauthorized-continue-uri':'This site address is not authorised in Firebase yet.','auth/network-request-failed':'Network problem. Check your connection.','auth/operation-not-allowed':'Email link sign-in is not turned on in Firebase yet.','auth/too-many-requests':'Too many attempts. Wait a few minutes.'};
-async function sendLink(em){const fb=window.FB;if(!fb)return loginErr('emErr','Sign-in service not reachable. Check your connection.');
- try{await fb.sendSignInLinkToEmail(fb.auth,em,{url:location.origin+location.pathname,handleCodeInApp:true});try{localStorage.setItem('sdkEmail',em)}catch(e){}
-  LEMAIL=em;LAT=Date.now();LS='sent';sfx('otp');R.login()}
- catch(e){loginErr(LS==='sent'?'snErr':'emErr',AUTHERR[e.code]||'Could not send the link. Try again.')}}
-async function completeLink(em){const fb=window.FB;if(!SRM.test(em))return loginErr('cfErr','Only @srmist.edu.in email addresses can sign in.');
- LJUST=true;LLINK=true;
- try{await fb.signInWithEmailLink(fb.auth,em,location.href);try{localStorage.removeItem('sdkEmail')}catch(e){}history.replaceState(null,'',location.pathname)}
- catch(e){LLINK=false;LJUST=false;if(e.code==='auth/invalid-email'&&LS==='confirm')return loginErr('cfErr','That is not the email this link was sent to.');
-  history.replaceState(null,'',location.pathname);LS='form';R.login();loginErr('emErr',e.code==='auth/invalid-action-code'||e.code==='auth/expired-action-code'?'That sign-in link expired or was already used. Request a new one.':'Could not sign you in with that link. Request a new one.')}}
-document.addEventListener('submit',e=>{const f=e.target;
- if(f.id==='emForm'){e.preventDefault();ctx();const em=$('#emIn').value.trim().toLowerCase();
-  if(!em)return loginErr('emErr','Enter your SRM email address.');
-  if(!SRM.test(em))return loginErr('emErr','Only @srmist.edu.in email addresses can sign in.');
-  sendLink(em)}
- else if(f.id==='cfForm'){e.preventDefault();completeLink($('#cfIn').value.trim().toLowerCase())}});
-document.addEventListener('input',e=>{if(e.target.id==='emIn'||e.target.id==='cfIn')sfx('key')});
+const AUTHERR={'auth/invalid-email':'That email address looks wrong.','auth/invalid-credential':'Wrong email or password. New here? Press Create account.','auth/email-already-in-use':'This email already has an account. Sign in, or press Forgot password.','auth/weak-password':'Use at least 6 characters for the password.','auth/network-request-failed':'Network problem. Check your connection.','auth/operation-not-allowed':'Email and password sign-in is not turned on in Firebase.','auth/too-many-requests':'Too many attempts. Wait a few minutes.'};
+async function doAuth(mode){if(ABUSY)return;const fb=window.FB;if(!fb)return loginErr('emErr','Sign-in service not reachable. Check your connection.');
+ const em=$('#emIn').value.trim().toLowerCase(),pw=$('#pwIn').value;
+ if(!SRM.test(em))return loginErr('emErr','Enter an email ending in @srmist.edu.in.');
+ if(mode!=='forgot'&&pw.length<6)return loginErr('emErr','Enter a password of at least 6 characters.');
+ ABUSY=true;LEMAIL=em;
+ try{
+  if(mode==='forgot'){await fb.sendPasswordResetEmail(fb.auth,em);loginErr('emErr','If that account exists, a reset email is on its way. Check spam too.')}
+  else{LJUST=true;const c=mode==='signup'?await fb.createUserWithEmailAndPassword(fb.auth,em,pw):await fb.signInWithEmailAndPassword(fb.auth,em,pw);
+   if(!c.user.emailVerified){LJUST=false;let sent=true;try{await fb.sendEmailVerification(c.user)}catch(e){sent=false}
+    LS=sent?'verify':'form';await fb.signOut(fb.auth);R.login();if(sent)sfx('otp');else loginErr('emErr','Could not send the email. Wait a few minutes, then sign in again.')}}}
+ catch(e){LJUST=false;loginErr('emErr',AUTHERR[e.code]||'Something went wrong. Try again.')}
+ ABUSY=false}
+document.addEventListener('submit',e=>{if(e.target.id==='emForm'){e.preventDefault();ctx();doAuth('signin')}});
+document.addEventListener('input',e=>{if(e.target.id==='emIn'||e.target.id==='pwIn')sfx('key')});
 function initAuth(fb){
- if(fb.isSignInWithEmailLink(fb.auth,location.href)){let em='';try{em=localStorage.getItem('sdkEmail')||''}catch(e){}
-  if(em){LLINK=true;completeLink(em)}else{LS='confirm';if(view==='login')R.login()}}
  fb.onAuthStateChanged(fb.auth,async user=>{
-  if(!user){S.auth=null;applyTheme();if((LS==='boot'&&!LLINK)||LS==='offline')LS='form';go('login');return}
+  if(!user){S.auth=null;applyTheme();if(LS==='boot'||LS==='offline')LS='form';go('login');return}
   const em=(user.email||'').toLowerCase();
-  if(!SRM.test(em)||!user.emailVerified){try{await fb.signOut(fb.auth)}catch(e){}LS='form';LLINK=false;go('login');loginErr('emErr','Only verified @srmist.edu.in accounts can sign in.');return}
+  if(!user.emailVerified&&ABUSY)return;
+  if(!SRM.test(em)||!user.emailVerified){try{await fb.signOut(fb.auth)}catch(e){}LS='form';go('login');return}
   S.auth={email:em,uid:user.uid};
   try{const r=fb.doc(fb.db,'users',user.uid),sn=await fb.getDoc(r);
    if(sn.exists()){const d=sn.data();if(d.pid)S.player.id=d.pid;if(d.name)S.player.name=cleanName(d.name)}else await fb.setDoc(r,{pid:S.player.id,name:cleanName(S.player.name),created:Date.now()})}catch(e){}
-  persist();applyTheme();LLINK=false;LS='form';
-  if(LJUST){LJUST=false;sfx('login');confetti(90);toast('Welcome to Sudoku Arena')}
+  persist();applyTheme();LS='form';LEMAIL='';
+  if(LJUST){LJUST=false;sfx('login');confetti(90);toast('Welcome to SRM Sudoku Arena')}
   if(view==='login')go('home');pushBoard()})}
 if(window.FB)initAuth(window.FB);else addEventListener('fb-ready',()=>initAuth(window.FB),{once:true});
 setTimeout(()=>{if(!window.FB&&LS==='boot'){LS='offline';if(view==='login')R.login()}},9000);
@@ -815,9 +809,10 @@ function confirmBox(msg,yes,label='Yes, do it'){pending=yes;modal(`<h3>${msg}</h
 const active=()=>GM&&!GM.won&&!GM.over;
 const ACT={
  reload:()=>location.reload(),
- resend:()=>{if(LEMAIL)sendLink(LEMAIL)},
+ signup:()=>doAuth('signup'),
+ forgot:()=>doAuth('forgot'),
  changeEmail:()=>{LS='form';sfx('back');R.login()},
- logout:()=>confirmBox('Sign out of Sudoku Arena on this device?',async()=>{await roomLeave();sfx('logout');try{await window.FB.signOut(window.FB.auth)}catch(e){}},'Sign out'),
+ logout:()=>confirmBox('Sign out of SRM Sudoku Arena on this device?',async()=>{await roomLeave();sfx('logout');try{await window.FB.signOut(window.FB.auth)}catch(e){}},'Sign out'),
  start:()=>startGame({size:S.set.size,type:S.set.type,level:S.set.level}),
  resume:()=>{if(active()){go('game')}else if(!resumeGame())toast('No saved game found')},
  daily:b=>{const t=b.dataset.t,key=dayKey(),done=S.st.daily[key+'|'+t];startGame({size:9,type:t,level:dailyLevel(),seed:hashStr('daily-'+key+'-'+t)},done?'free':'daily',{key})},
@@ -883,7 +878,7 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn,.tile
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,isSignInWithEmailLink,sendSignInLinkToEmail,signInWithEmailLink,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,doc,collection,query,orderBy,limit,onSnapshot,setDoc,updateDoc,getDoc,addDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCdU2zZmW-tSx9RNd9SMTDA62bDGEGAzzc",
@@ -895,7 +890,7 @@ const firebaseConfig = {
 };
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app),db=getFirestore(app);
-window.FB={auth,db,isSignInWithEmailLink,sendSignInLinkToEmail,signInWithEmailLink,onAuthStateChanged,signOut,doc,collection,query,orderBy,limit,onSnapshot,setDoc,updateDoc,getDoc,addDoc,deleteDoc};
+window.FB={auth,db,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,onAuthStateChanged,signOut,doc,collection,query,orderBy,limit,onSnapshot,setDoc,updateDoc,getDoc,addDoc,deleteDoc};
 window.dispatchEvent(new Event("fb-ready"));
 </script>
 </body></html>
